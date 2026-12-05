@@ -326,7 +326,13 @@ export default function AdminPostForm({ postId }: AdminPostFormProps) {
         `You have an unsaved local draft from ${when}.\n\nClick OK to restore it, or Cancel to discard it and use the saved version.`,
       );
       if (ok) {
-        setForm((current) => restorePostDraft(savedForm, current));
+        setForm((current) => {
+          const restored = restorePostDraft(savedForm, current);
+          // Recover writing, never a stale byline or an unconfirmed reassignment.
+          return isEditing
+            ? { ...restored, author: current.author, authorId: current.authorId }
+            : restored;
+        });
         setAutoSlug(false);
         setAutosavedAt(savedAt || Date.now());
       } else {
@@ -724,14 +730,14 @@ export default function AdminPostForm({ postId }: AdminPostFormProps) {
     if (form.coverImage.trim()) payload.coverImage = form.coverImage.trim();
     payload.coverImageAlt = form.coverImageAlt.trim() || null;
 
-    const existingAuthorId = (existingPost as any)?.authorId ?? null;
+    const existingAuthorId = (existingPost as any)?.authorId ?? 0;
     if (!historyProtected && user?.role === "admin" && form.authorId && (!isEditing || form.authorId !== existingAuthorId)) {
       payload.authorId = form.authorId;
     }
     if (!isEditing) {
       payload.author = form.author.trim() || user?.displayName || "Mapletechie";
       if (!statusOverride && status === "published") payload.publishedAt = new Date().toISOString();
-    } else if (!historyProtected && user?.role === "admin" && form.author.trim()) {
+    } else if (!historyProtected && user?.role === "admin" && form.authorId !== existingAuthorId && form.author.trim()) {
       payload.author = form.author.trim();
     }
 
@@ -973,7 +979,7 @@ export default function AdminPostForm({ postId }: AdminPostFormProps) {
 
             <div className="space-y-2">
               <Label className="text-zinc-300">
-                Author {user?.role !== "admin" && <span className="text-zinc-500 text-xs">(you)</span>}
+                Author
               </Label>
               {user?.role === "admin" ? (
                 <>
@@ -986,8 +992,8 @@ export default function AdminPostForm({ postId }: AdminPostFormProps) {
                     setForm((f) => ({ ...f, authorId: id, author: ed?.displayName ?? f.author }));
                   }}
                 >
-                  <SelectTrigger className="bg-zinc-900 border-zinc-700 text-white">
-                    <SelectValue placeholder="Choose an editor" />
+                  <SelectTrigger aria-label="Author" className="bg-zinc-900 border-zinc-700 text-white">
+                    <SelectValue placeholder="Choose an editor">{form.author || undefined}</SelectValue>
                   </SelectTrigger>
                   <SelectContent className="bg-zinc-900 border-zinc-700 text-white">
                     {editors?.map((e) => (
@@ -1011,7 +1017,8 @@ export default function AdminPostForm({ postId }: AdminPostFormProps) {
                 </>
               ) : (
                 <Input
-                  value={user?.displayName ?? ""}
+                  aria-label="Author"
+                  value={form.author}
                   disabled
                   className="bg-zinc-900 border-zinc-700 text-white disabled:opacity-70"
                 />
