@@ -1,3 +1,4 @@
+import { NewsletterForm } from "@/components/NewsletterForm";
 import {
   useGetPostBySlug,
   useListPosts,
@@ -685,9 +686,7 @@ export default function BlogPost() {
           <p className="text-muted-foreground mb-4 font-serif">
             The editor’s picks from our world news, business and technology coverage, sent to your inbox.
           </p>
-          <Button asChild className="rounded-none uppercase font-bold tracking-wider">
-            <a href="/#newsletter">Subscribe free</a>
-          </Button>
+          <NewsletterForm source="article" />
         </div>
 
         {post.tags && post.tags.length > 0 && (

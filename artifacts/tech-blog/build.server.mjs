@@ -8,6 +8,7 @@ await build({
   entryPoints: [path.join(__dirname, "server.ts")],
   outfile: path.join(__dirname, "dist", "server.mjs"),
   platform: "node",
+  jsx: "automatic",
   format: "esm",
   target: "node20",
   bundle: true,

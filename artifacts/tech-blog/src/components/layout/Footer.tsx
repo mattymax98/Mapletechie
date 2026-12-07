@@ -1,45 +1,9 @@
+import { NewsletterForm } from "../NewsletterForm";
 import { Masthead } from "./Masthead";
 import { Link } from "wouter";
-import { useState } from "react";
 import { Rss } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { useSubscribeNewsletter } from "@workspace/api-client-react";
-import { useToast } from "@/hooks/use-toast";
 
 export function Footer() {
-  const [email, setEmail] = useState("");
-  const { toast } = useToast();
-  const submit = useSubscribeNewsletter();
-
-  const handleSubscribe = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = email.trim();
-    if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
-      toast({ title: "Enter a valid email", variant: "destructive" });
-      return;
-    }
-    submit.mutate(
-      { data: { email: trimmed, source: "footer" } },
-      {
-        onSuccess: (res) => {
-          toast({
-            title: "Almost there",
-            description: res?.message || "Check your inbox to confirm your subscription.",
-          });
-          setEmail("");
-        },
-        onError: () => {
-          toast({
-            title: "Something went wrong",
-            description: "Please try again in a moment.",
-            variant: "destructive",
-          });
-        },
-      },
-    );
-  };
-
   return (
     <footer className="border-t border-border bg-card mt-20">
       <div className="container mx-auto px-4 md:px-6 py-12 md:py-16">
@@ -77,25 +41,7 @@ export function Footer() {
           <div id="newsletter" className="scroll-mt-24">
             <h2 className="font-bold uppercase tracking-wider mb-4 text-sm">Newsletter</h2>
             <p className="text-muted-foreground text-sm mb-4">Get the editor’s selection of world news, business and technology stories.</p>
-            <form className="flex gap-2" onSubmit={handleSubscribe}>
-              <Input
-                type="email"
-                placeholder="Your email"
-                className="rounded-none bg-background"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                data-testid="input-newsletter-email"
-              />
-              <Button
-                type="submit"
-                className="rounded-none font-bold uppercase tracking-wider"
-                disabled={submit.isPending}
-                data-testid="button-newsletter-join"
-              >
-                {submit.isPending ? "…" : "Join"}
-              </Button>
-            </form>
+            <NewsletterForm source="footer" />
           </div>
         </div>
         

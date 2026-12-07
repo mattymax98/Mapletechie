@@ -1,4 +1,8 @@
 import express from "express";
+import sanitizeHtml from "sanitize-html";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { Masthead } from "./src/components/layout/Masthead";
 import sirv from "sirv";
 import path from "node:path";
 import http from "node:http";
@@ -86,6 +90,7 @@ const publicIndexHtml = indexHtml.replace(
 );
 
 const SEO_BLOCK_RE = /<!-- SEO_HEAD_START -->[\s\S]*?<!-- SEO_HEAD_END -->/;
+const readerMasthead = renderToStaticMarkup(createElement(Masthead));
 const ROOT_RE = /<div id="root"><\/div>/;
 // Server-prerendered crawler pages already contain the complete indexable
 // article/listing body. Leaving the SPA bootstrap in those responses makes
@@ -242,7 +247,7 @@ function crawlerSiteFooter(): string {
 }
 
 function renderHtml(seoBlock: string, bodyHtml?: string): string {
-  let html = publicIndexHtml.replace(SEO_BLOCK_RE, seoBlock);
+  let html = publicIndexHtml.replace(SEO_BLOCK_RE, () => seoBlock);
   if (bodyHtml) {
     html = html
       .replace(ROOT_RE, `<div id="root">${bodyHtml}${crawlerSiteFooter()}</div>`)
@@ -539,6 +544,8 @@ app.use((req, _res, next) => {
   }
   next();
 });
+
+app.get("/rss.xml", (_req, res) => res.redirect(301, "/api/feed.xml"));
 
 // API proxy: forward /api/* requests from the browser to the API server so
 // the React SPA can use plain relative /api/... URLs without knowing the
@@ -1000,17 +1007,39 @@ app.get(/^\/blog\/([^\/]+)\/?$/, async (req, res, next) => {
     section: post.category,
     tags: post.tags,
   });
-  if (!isCrawler(req)) {
-    sendSpaShell(res, 200, seo);
-    return;
-  }
-
   // schema.org JSON-LD for Google rich results. react-helmet-async ALSO emits
   // this client-side for human visitors, but Googlebot does not always render
   // JS during indexing — emitting it server-side as well guarantees it lands
   // in the initial HTML for crawlers.
   const jsonLd = buildArticleJsonLd(post, { siteUrl: SITE_URL });
   const breadcrumbLd = buildBreadcrumbJsonLd(post, { siteUrl: SITE_URL });
+
+  if (!isCrawler(req)) {
+    // Only passive editorial markup belongs in the first paint. The interactive
+    // article component mounts the original embeds and controls after startup.
+    const content = sanitizeHtml(post.content ?? "", {
+      allowedTags: [...sanitizeHtml.defaults.allowedTags, "img", "figure", "figcaption", "del", "time"],
+      allowedAttributes: { a: ["href", "title"], img: ["src", "alt", "width", "height"], th: ["scope", "colspan"], td: ["colspan"] },
+      allowedSchemes: ["http", "https", "mailto"],
+    });
+    const cover = responsiveCoverProps(post.coverImage || "/images/hero-post.webp", COVER_SIZES.full);
+    const candidates = cover.srcSet ? ` srcset="${htmlEscape(cover.srcSet)}" sizes="${htmlEscape(cover.sizes)}"` : "";
+    const reader = `<main id="initial-article" class="bg-background text-foreground">
+      <nav aria-label="Mapletechie" class="border-b border-border"><div class="container mx-auto px-4 h-16 flex items-center"><a href="/" aria-label="Mapletechie home">${readerMasthead}</a><a href="/blog" class="ml-6 text-sm font-bold">Latest</a></div></nav>
+      <article><header class="container mx-auto px-4 md:px-6 py-10 md:py-16 max-w-4xl">
+      <p class="text-sm font-bold text-primary mb-6">${htmlEscape(post.category)}</p>
+      <h1 class="text-4xl md:text-6xl lg:text-7xl font-black leading-[1.1] tracking-tight mb-6">${htmlEscape(post.title)}</h1>
+      <p class="text-xl md:text-2xl text-muted-foreground font-serif mb-8 border-l-4 border-primary pl-6">${htmlEscape(post.excerpt)}</p>
+      <p>${htmlEscape(post.author)} ${htmlEscape(post.publishedAt?.slice(0, 10))}</p></header>
+      <div class="max-w-6xl mx-auto px-4 md:px-6 mb-12"><img src="${htmlEscape(cover.src)}"${candidates} width="1200" height="675" fetchpriority="high" alt="${htmlEscape(post.coverImageAlt)}" class="w-full h-auto"></div>
+      <div class="container mx-auto px-4 md:px-6 max-w-3xl prose dark:prose-invert">${content}</div></article></main>`;
+    const schema = [jsonLd, breadcrumbLd].map(data =>
+      `<script type="application/ld+json" data-initial-article-schema>${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`
+    ).join("\n");
+    const head = seo.replace("<!-- SEO_HEAD_END -->", () => schema + "<!-- SEO_HEAD_END -->");
+    res.setHeader("Vary", "User-Agent");
+    return res.type("html").send(renderHtml(head).replace(ROOT_RE, () => `<div id="root"></div>${reader}`));
+  }
 
   // Keep YouTube embeds available for social previews, but do not emit
   // VideoObject JSON-LD on ordinary article pages. Google only treats a page

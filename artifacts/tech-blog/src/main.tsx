@@ -14,7 +14,23 @@ window.addEventListener("vite:preloadError", (event) => {
   reloadOnceForStaleChunk();
 });
 
-createRoot(document.getElementById("root")!).render(
+const root = document.getElementById("root")!;
+const initialArticle = document.getElementById("initial-article");
+if (initialArticle) {
+  // Keep the first response readable through the maintenance and article queries.
+  // The article, maintenance screen and error views each render a headline.
+  root.hidden = true;
+  const handoff = new MutationObserver(() => {
+    if (!root.querySelector("h1")) return;
+    handoff.disconnect();
+    initialArticle.remove();
+    document.querySelectorAll("[data-initial-article-schema]").forEach(element => element.remove());
+    root.hidden = false;
+  });
+  handoff.observe(root, { childList: true, subtree: true });
+}
+
+createRoot(root).render(
   <AppErrorBoundary>
     <App />
   </AppErrorBoundary>,

@@ -522,7 +522,7 @@ function metaDescriptions(body: string): string[] {
 }
 
 function titleTags(body: string): string[] {
-  return [...body.matchAll(/<title>([^<]+)<\/title>/g)].map((match) => match[1]);
+  return [...body.split("</head>", 1)[0].matchAll(/<title>([^<]+)<\/title>/g)].map((match) => match[1]);
 }
 
 function h1Count(body: string): number {
@@ -696,7 +696,12 @@ describe("crawler prerendering — content for bots, shell for browsers", () => 
           expect(headers.get("vary"), identity).toContain("User-Agent");
           if (identity === "browser" || identity === "unknownCrawler") {
             expect(body, identity).toContain('<div id="root"></div>');
-            expect(body, identity).not.toContain(`<h1>${route.crawlerMarker}`);
+            if (route.name === "article") {
+              expect(h1Count(body), identity).toBe(1);
+              expect(body, identity).toContain("Large language models are reshaping");
+            } else {
+              expect(body, identity).not.toContain(`<h1>${route.crawlerMarker}`);
+            }
           } else {
             expect(body, identity).not.toContain('<div id="root"></div>');
             expect(body, identity).toContain(route.crawlerMarker);
@@ -1122,14 +1127,16 @@ describe("crawler prerendering — content for bots, shell for browsers", () => 
       expect(crumbs!.itemListElement[3].item).toBe(`${SITE_URL}/blog/${ARTICLE.slug}`);
     });
 
-    it("serves the SPA shell with 200 (not the prerendered article) to a normal browser", async () => {
+    it("serves a readable article and the interactive app to a normal browser", async () => {
       // The server verifies that the article exists before returning the
       // client shell, so a real article does not carry a false 404 status.
       const { status, body } = await get(`/blog/${ARTICLE.slug}`, BROWSER_UA);
       expect(status).toBe(200);
       expect(body).toContain('<div id="root">');
-      expect(body).not.toContain('"@type":"NewsArticle"');
-      expect(body).not.toContain("Large language models are reshaping");
+      expect(body).toContain('id="initial-article"');
+      expect(body).toContain('type="module"');
+      expect(body).toContain('"@type":"BreadcrumbList"');
+      expect(body).toContain("Large language models are reshaping");
     });
 
     it("keeps an unknown article URL as a 404 for a normal browser", async () => {
@@ -1167,7 +1174,7 @@ describe("crawler prerendering — content for bots, shell for browsers", () => 
       expect(body).toContain('href="https://www.instagram.com/p/Cxyz_ABC123/"');
     });
 
-    it("serves the plain SPA shell (no embed markup) to a normal browser", async () => {
+    it("keeps interactive embed scripts out of the initial reader", async () => {
       const { body } = await get(`/blog/${EMBED_ARTICLE.slug}`, BROWSER_UA);
       expect(body).toContain('<div id="root">');
       expect(body).not.toContain('"@type":"VideoObject"');
