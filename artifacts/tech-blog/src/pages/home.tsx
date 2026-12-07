@@ -23,13 +23,6 @@ import { PostCategoryChips } from "@/components/CategoryChip";
 import { DEFAULT_CATEGORY_COLOR } from "@/lib/categoryColors";
 import { AdSlot } from "@/components/AdSlot";
 
-const PRINCIPLES = [
-  { n: "01", t: "Sources", d: "When a story turns on a ruling, a budget or a study, we link to it so you can read it yourself." },
-  { n: "02", t: "Timing", d: "A proposal can make headlines months before it becomes law. We tell you which stage it has reached." },
-  { n: "03", t: "Unanswered questions", d: "If a company announces a Canadian launch without a price or date, we say what is still unknown." },
-  { n: "04", t: "Geography", d: "A decision in Washington can change what a business pays in Windsor. We follow those connections where the evidence leads." },
-];
-
 export default function Home() {
   const { data: featuredPosts, isLoading: loadingFeatured } = useGetFeaturedPosts();
   const { data: latestPosts, isLoading: loadingLatest } = useGetLatestPosts({ limit: 6 });
@@ -301,30 +294,18 @@ export default function Home() {
         <CategorySection key={cat.id} category={cat} />
       ))}
 
-      {/* ============ WHAT WE BELIEVE ============ */}
       <section className="border-y border-border bg-card/30">
-        <div className="container mx-auto px-4 md:px-6 py-16 md:py-20">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
-            <div className="lg:col-span-4">
-              <p className="text-xs uppercase tracking-[0.25em] font-bold text-primary mb-3">Editorial standards</p>
-              <h2 className="text-4xl md:text-5xl font-serif font-black leading-[1.05] tracking-tight mb-4">
-                How we cover a story
-              </h2>
-              <p className="text-muted-foreground text-base leading-relaxed">
-                These are the questions we ask before a story goes to the editor.
-              </p>
-            </div>
-            <div className="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-10">
-              {PRINCIPLES.map((p) => (
-                <div key={p.n} className="flex gap-4">
-                  <span className="font-serif text-3xl font-black text-primary leading-none w-12 shrink-0">{p.n}</span>
-                  <div>
-                    <h3 className="font-bold text-lg mb-1">{p.t}</h3>
-                    <p className="text-muted-foreground text-sm leading-relaxed">{p.d}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
+        <div className="container mx-auto grid gap-5 px-4 py-10 md:px-6 lg:grid-cols-12 lg:gap-10">
+          <h2 className="font-serif text-3xl font-black tracking-tight lg:col-span-4">
+            Our reporting
+          </h2>
+          <div className="max-w-2xl space-y-3 leading-relaxed lg:col-span-8">
+            <p>
+              When we write about a bill, a court ruling or a study, we link to the original so you can read it too. If a bill still needs a vote, we say so.
+            </p>
+            <p>
+              We cover tech around the world from Canada. When a company announces a new product, we check whether you can get it here, what it costs in Canadian dollars and which details the company has yet to confirm.
+            </p>
           </div>
         </div>
       </section>
