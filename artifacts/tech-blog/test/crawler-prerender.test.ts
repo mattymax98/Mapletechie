@@ -60,6 +60,7 @@ const FEATURED_POST = {
 };
 
 const ARTICLE = {
+  relatedPosts: [{ slug: "ai-coverage", title: "AI coverage" }],
   id: 1,
   slug: "the-future-of-ai",
   title: "The Future of AI",
@@ -1125,6 +1126,11 @@ describe("crawler prerendering — content for bots, shell for browsers", () => 
         1, 2, 3, 4,
       ]);
       expect(crumbs!.itemListElement[3].item).toBe(`${SITE_URL}/blog/${ARTICLE.slug}`);
+    });
+
+    it.each([BROWSER_UA, GOOGLEBOT_UA, UNKNOWN_CRAWLER_UA])("links to related articles in the first response for %s", async ua => {
+      const { body } = await get(`/blog/${ARTICLE.slug}`, ua);
+      expect(body).toContain('<a href="/blog/ai-coverage">AI coverage</a>');
     });
 
     it("serves a readable article and the interactive app to a normal browser", async () => {

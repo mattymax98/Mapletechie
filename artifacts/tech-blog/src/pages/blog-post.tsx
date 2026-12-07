@@ -448,6 +448,8 @@ function BackToTop() {
   );
 }
 
+type RelatedCard = { id: number; slug: string; title: string; coverImage: string | null };
+
 export default function BlogPost() {
   const params = useParams<{ slug: string }>();
   const slug = params.slug || "";
@@ -455,10 +457,11 @@ export default function BlogPost() {
   const { data: post, isLoading } = useGetPostBySlug(slug, {
     query: { enabled: !!slug, queryKey: getGetPostBySlugQueryKey(slug) },
   });
+  const suppliedRelated = (post as (typeof post & { relatedPosts?: RelatedCard[] }) | undefined)?.relatedPosts;
   const relatedParams = { category: post?.category ?? undefined, limit: 4 };
   const { data: relatedByCategory } = useListPosts(relatedParams, {
     query: {
-      enabled: !!post?.category,
+      enabled: !!post?.category && !suppliedRelated,
       queryKey: getListPostsQueryKey(relatedParams),
     },
   });
@@ -513,7 +516,7 @@ export default function BlogPost() {
     );
   }
 
-  const related = (relatedByCategory ?? []).filter((p) => p.id !== post.id).slice(0, 3);
+  const related = suppliedRelated ?? (relatedByCategory ?? []).filter((p) => p.id !== post.id).slice(0, 3);
 
   return (
     <article className="w-full">

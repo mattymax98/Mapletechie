@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { createHash } from "node:crypto";
 import { db, postsTable, seriesTable, usersTable, pageViewsTable, commentsTable, categoriesTable, auditLogsTable, topicClustersTable } from "@workspace/db";
-import { eq, desc, and, gte, sql, inArray, or, getTableColumns } from "drizzle-orm";
+import { eq, ne, desc, and, gte, sql, inArray, or, getTableColumns } from "drizzle-orm";
 import {
   ListPostsQueryParams,
   GetPostParams,
@@ -807,8 +807,23 @@ router.get("/posts/slug/:slug", async (req, res): Promise<void> => {
     res.status(404).json({ error: "Post not found" });
     return;
   }
-  const [withContext] = await attachPublicPostContext([post]);
-  res.json(withContext);
+  const [[withContext], relatedPosts] = await Promise.all([
+    attachPublicPostContext([post]),
+    db.select({
+      id: postsTable.id,
+      slug: postsTable.slug,
+      title: postsTable.title,
+      coverImage: postsTable.coverImage,
+    }).from(postsTable).where(and(
+      eq(postsTable.status, "published"),
+      ne(postsTable.id, post.id),
+      or(eq(postsTable.categoryId, post.categoryId), postInCategory(post.categoryId)),
+    )).orderBy(desc(postsTable.publishedAt), desc(postsTable.id)).limit(3).catch(error => {
+      req.log.warn({ err: error, postId: post.id }, "Could not load related articles");
+      return undefined;
+    }),
+  ]);
+  res.json({ ...withContext, relatedPosts });
 });
 
 router.get("/posts/slug/:slug/update-history", async (req, res): Promise<void> => {

@@ -940,6 +940,7 @@ app.use(async (req, res, next) => {
 // -----------------------------------------------------------------------
 
 interface PostRecord {
+  relatedPosts?: Array<{ slug: string; title: string }>;
   id: number;
   slug: string;
   title: string;
@@ -1014,6 +1015,14 @@ app.get(/^\/blog\/([^\/]+)\/?$/, async (req, res, next) => {
   const jsonLd = buildArticleJsonLd(post, { siteUrl: SITE_URL });
   const breadcrumbLd = buildBreadcrumbJsonLd(post, { siteUrl: SITE_URL });
 
+  const relatedLinks = (post.relatedPosts ?? [])
+    .filter(item => item.slug && item.slug !== post.slug && item.title)
+    .slice(0, 3)
+    .map(item => `<li><a href="/blog/${encodeURIComponent(item.slug)}">${htmlEscape(item.title)}</a></li>`)
+    .join("");
+  const relatedNav = relatedLinks
+    ? `<nav aria-label="Related articles" class="container mx-auto px-4 md:px-6 max-w-3xl py-10"><h2 class="text-2xl font-bold mb-4">More in ${htmlEscape(post.category)}</h2><ul class="list-disc pl-5 space-y-3">${relatedLinks}</ul></nav>`
+    : "";
   if (!isCrawler(req)) {
     // Only passive editorial markup belongs in the first paint. The interactive
     // article component mounts the original embeds and controls after startup.
@@ -1032,7 +1041,7 @@ app.get(/^\/blog\/([^\/]+)\/?$/, async (req, res, next) => {
       <p class="text-xl md:text-2xl text-muted-foreground font-serif mb-8 border-l-4 border-primary pl-6">${htmlEscape(post.excerpt)}</p>
       <p>${htmlEscape(post.author)} ${htmlEscape(post.publishedAt?.slice(0, 10))}</p></header>
       <div class="max-w-6xl mx-auto px-4 md:px-6 mb-12"><img src="${htmlEscape(cover.src)}"${candidates} width="1200" height="675" fetchpriority="high" alt="${htmlEscape(post.coverImageAlt)}" class="w-full h-auto"></div>
-      <div class="container mx-auto px-4 md:px-6 max-w-3xl prose dark:prose-invert">${content}</div></article></main>`;
+      <div class="container mx-auto px-4 md:px-6 max-w-3xl prose dark:prose-invert">${content}</div>${relatedNav}</article></main>`;
     const schema = [jsonLd, breadcrumbLd].map(data =>
       `<script type="application/ld+json" data-initial-article-schema>${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`
     ).join("\n");
@@ -1156,6 +1165,7 @@ app.get(/^\/blog\/([^\/]+)\/?$/, async (req, res, next) => {
   ${coverImgHtml}
   ${safeContent}
   ${tagsHtml}
+  ${relatedNav}
   <p><a href="${htmlEscape(`${SITE_URL}/blog/${post.slug}`)}">Read on Mapletechie</a></p>
 </article>`;
 
