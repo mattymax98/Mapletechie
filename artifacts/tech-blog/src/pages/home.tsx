@@ -294,18 +294,31 @@ export default function Home() {
         <CategorySection key={cat.id} category={cat} />
       ))}
 
-      <section className="border-y border-border bg-card/30">
-        <div className="container mx-auto grid gap-5 px-4 py-10 md:px-6 lg:grid-cols-12 lg:gap-10">
-          <h2 className="font-serif text-3xl font-black tracking-tight lg:col-span-4">
-            Our reporting
-          </h2>
-          <div className="max-w-2xl space-y-3 leading-relaxed lg:col-span-8">
-            <p>
-              When we write about a bill, a court ruling or a study, we link to the original so you can read it too. If a bill still needs a vote, we say so.
-            </p>
-            <p>
-              We cover tech around the world from Canada. When a company announces a new product, we check whether you can get it here, what it costs in Canadian dollars and which details the company has yet to confirm.
-            </p>
+      <section aria-labelledby="reporting-heading" className="border-y border-border bg-card/30">
+        <div className="container mx-auto grid gap-8 px-4 py-12 md:px-6 lg:grid-cols-12 lg:gap-10 lg:py-16">
+          <header className="lg:col-span-4">
+            <h2 id="reporting-heading" className="flex items-center gap-3 border-b border-border pb-4 font-serif text-3xl font-black tracking-tight md:text-4xl">
+              <span aria-hidden="true" className="block h-8 w-2 shrink-0 bg-primary" />
+              Our reporting
+            </h2>
+          </header>
+          <div className="grid gap-x-8 gap-y-7 sm:grid-cols-2 lg:col-span-8">
+            {[
+              ["Sources", "When we cover a court ruling, a budget or a study, we link to the original so you can read it yourself."],
+              ["Legislation", "If a bill still needs a vote, we say so. Once it passes, we check when the new rules take effect."],
+              ["Canadian availability", "A US launch can leave Canadian buyers waiting. We check when a product goes on sale here and what it costs in Canadian dollars."],
+              ["Open questions", "If a company hasn’t given a Canadian price or release date, we tell you which details we’re still waiting for."],
+            ].map(([label, description], index) => (
+              <div key={label} className="flex items-baseline gap-4 border-t border-border pt-4">
+                <span aria-hidden="true" className="shrink-0 font-serif text-3xl font-black leading-none text-primary">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <div>
+                  <h3 className="mb-1 font-bold text-lg">{label}</h3>
+                  <p className="text-sm leading-relaxed text-muted-foreground">{description}</p>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </section>
