@@ -86,8 +86,13 @@ export function responsiveCoverProps(
   src: string,
   sizes: string,
 ): { src: string; srcSet?: string; sizes?: string } {
-  if (src.startsWith("/api/storage/objects/")) {
-    const srcSet = VARIANT_WIDTHS.map((w) => `${buildVariantUrl(src, w)} ${w}w`).join(", ");
+  const storagePath = src.replace(/^https:\/\/(?:www\.)?mapletechie\.com(?=\/api\/storage\/objects\/)/i, "");
+  if (storagePath.startsWith("/api/storage/objects/")) {
+    const compact = sizes !== COVER_SIZES.full && sizes !== COVER_SIZES.hero && !/[?#]/.test(storagePath);
+    const srcSet = VARIANT_WIDTHS.map((width) => {
+      const url = buildVariantUrl(storagePath, width);
+      return `${url}${compact ? "?preset=card" : ""} ${width}w`;
+    }).join(", ");
     return { src, srcSet, sizes };
   }
   // Bundled brand covers/hero: serve the small pre-generated variant the layout

@@ -1,3 +1,4 @@
+import { Masthead } from "./Masthead";
 import { Link, useLocation } from "wouter";
 import { Moon, Sun, Menu, X, Search, Monitor, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -47,11 +48,7 @@ export function Navbar() {
       <div className="container mx-auto px-4 md:px-6 h-16 flex items-center justify-between">
         <div className="flex items-center gap-6">
           <Link href="/" className="flex items-center group" aria-label="Mapletechie — home">
-            <img
-              src={themeReady && resolvedTheme === 'dark' ? '/masthead-dark.svg' : '/masthead.svg'}
-              alt="Mapletechie"
-              className="h-9 w-auto transition-opacity group-hover:opacity-80"
-            />
+            <Masthead className="transition-opacity group-hover:opacity-80" />
           </Link>
           
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium">

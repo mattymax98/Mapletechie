@@ -126,9 +126,8 @@ router.get("/storage/img/:width/objects/*path", async (req: Request, res: Respon
     const transformer = sharp({ limitInputPixels: MAX_IMAGE_PIXELS })
       .rotate() // honour EXIF orientation
       .resize({ width, withoutEnlargement: true, fit: "inside" })
-      // quality 92 + smartSubsample keeps fine detail/text edges crisp; the
-      // size increase vs q88 is modest and variants are immutable-cached.
-      .webp({ quality: 92, smartSubsample: true });
+      // Card thumbnails have a separate cache URL from full-detail images.
+      .webp({ quality: req.query.preset === "card" ? 80 : 92, smartSubsample: true });
 
     res.setHeader("Content-Type", "image/webp");
     res.setHeader("Cache-Control", "public, max-age=31536000, immutable");

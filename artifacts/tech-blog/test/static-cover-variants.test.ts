@@ -71,6 +71,16 @@ describe("static cover variant files", () => {
     });
   }
 
+  it("uses the same candidates for absolute Mapletechie uploads and relative uploads", () => {
+    const path = "/api/storage/objects/uploads/example";
+    for (const sizes of [COVER_SIZES.hero, COVER_SIZES.sidebar]) {
+      const expected = responsiveCoverProps(path, sizes).srcSet;
+      expect(expected).toContain("/api/storage/img/400/objects/uploads/example");
+      expect(responsiveCoverProps(`https://www.mapletechie.com${path}`, sizes).srcSet).toBe(expected);
+      expect(responsiveCoverProps(`https://example.org${path}`, sizes).srcSet).toBeUndefined();
+    }
+  });
+
   it("responsiveCoverProps only advertises variant URLs for gated base names", () => {
     // Gated cover gets the four-candidate srcset…
     const gated = responsiveCoverProps("/covers/ai-trends.webp", COVER_SIZES.grid3);
