@@ -1,5 +1,4 @@
 import { Router, type IRouter, type Request, type Response } from "express";
-import { Readable } from "stream";
 import sharp from "sharp";
 import {
   isSupportedMaster, MAX_IMAGE_MASTER_BYTES, MAX_IMAGE_PIXELS, SAFE_RASTER_FORMATS,
@@ -100,7 +99,7 @@ export function exactAspectCrop(
 /**
  * GET /storage/img/:width/objects/*
  *
- * On-demand resize for stored images. Streams the original from object storage,
+ * On-demand resize for stored images. Reads a bounded original from object storage,
  * resizes to the requested width with sharp, and serves WebP. The CDN/browser caches it.
  */
 router.get("/storage/img/:width/objects/*path", async (req: Request, res: Response) => {
@@ -117,23 +116,27 @@ router.get("/storage/img/:width/objects/*path", async (req: Request, res: Respon
     const objectFile = await objectStorageService.getObjectEntityFile(objectPath);
 
     const response = await objectStorageService.downloadObject(objectFile);
-    if (!response.ok || !response.body) {
-      res.status(response.status || 500).end();
+    const master = await readSafeMaster(response);
+    if (!master.ok) {
+      res.setHeader("Cache-Control", "no-store");
+      res.status(master.status).json({ error: master.error });
       return;
     }
 
-    const inputStream = Readable.fromWeb(response.body as ReadableStream<Uint8Array>);
-    const transformer = sharp({ limitInputPixels: MAX_IMAGE_PIXELS })
+    // Await full decode before committing immutable headers. A PNG can have
+    // valid metadata but fail during pixel decoding; pipe() missed that error.
+    const body = await sharp(master.body, { limitInputPixels: MAX_IMAGE_PIXELS })
       .rotate() // honour EXIF orientation
       .resize({ width, withoutEnlargement: true, fit: "inside" })
       // Card thumbnails have a separate cache URL from full-detail images.
-      .webp({ quality: req.query.preset === "card" ? 80 : 92, smartSubsample: true });
+      .webp({ quality: req.query.preset === "card" ? 80 : 92, smartSubsample: true })
+      .toBuffer();
 
     res.setHeader("Content-Type", "image/webp");
     res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
     res.setHeader("X-Image-Variant", `${width}w`);
 
-    inputStream.pipe(transformer).pipe(res);
+    res.send(body);
   } catch (error) {
     if (error instanceof ObjectNotFoundError) {
       res.status(404).json({ error: "Object not found" });
@@ -141,6 +144,7 @@ router.get("/storage/img/:width/objects/*path", async (req: Request, res: Respon
     }
     req.log.error({ err: error }, "Image transform failed");
     if (!res.headersSent) {
+      res.setHeader("Cache-Control", "no-store");
       res.status(500).json({ error: "Image transform failed" });
     }
   }
