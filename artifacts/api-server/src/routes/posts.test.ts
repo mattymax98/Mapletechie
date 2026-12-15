@@ -103,6 +103,7 @@ vi.mock("@workspace/db", () => ({
 // drizzle helpers — stubbed to harmless no-ops since `db` is fully mocked.
 vi.mock("drizzle-orm", () => ({
   eq: () => ({}),
+  ne: () => ({}),
   desc: () => ({}),
   asc: () => ({}),
   and: () => ({}),
@@ -1094,7 +1095,8 @@ describe("public topic cluster context", () => {
         id: 42, title: "Supporting article", slug: "supporting", excerpt: "", content: "",
         categoryId: 7, status: "published", clusterId: 9, clusterRole: "supporting",
       }],
-      [],
+      [], // categories
+      [], // related articles, fetched in parallel with topic context
       [{ id: 9, name: "Topic", slug: "topic", introduction: "Topic intro", isPublic: true }],
       [{ clusterId: 9, count: 3 }],
     ];
@@ -1120,7 +1122,8 @@ describe("public topic cluster context", () => {
         id: 42, title: "Supporting article", slug: "supporting", excerpt: "", content: "",
         categoryId: 7, status: "published", clusterId: 9, clusterRole: "supporting",
       }],
-      [],
+      [], // categories
+      [], // related articles, fetched in parallel with topic context
       [{ id: 9, name: "Hidden topic", slug: "hidden-topic", introduction: "Not public yet", isPublic }],
       [{ clusterId: 9, count: publishedCount }],
     ];

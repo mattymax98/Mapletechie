@@ -198,8 +198,9 @@ vi.mock("../lib/logger", () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
+const { notifyDraftEmail } = vi.hoisted(() => ({ notifyDraftEmail: vi.fn(async () => undefined) }));
 vi.mock("../lib/automationDraftNotification", () => ({
-  notifyEditorsOfAutomationDraft: vi.fn(async () => undefined),
+  notifyEditorsOfAutomationDraft: notifyDraftEmail,
 }));
 
 vi.mock("../middlewares/adminAuth", () => ({
@@ -626,7 +627,7 @@ describe("POST /mcp — tools", () => {
       timezone: "America/Toronto",
     });
     expect(payload.schedule.days).toHaveLength(7);
-    expect(payload.instructions).toMatch(/six is the daily target/i);
+    expect(payload.instructions).toMatch(/three regular review drafts plus at least five separate Google Trends review drafts/i);
     expect(payload.instructions).toMatch(/meaningful original value/i);
     expect(payload.instructions).toMatch(/full published archive/i);
     expect(payload.instructions).toMatch(/review-only revision proposal/i);
@@ -893,7 +894,7 @@ describe("POST /mcp — tools", () => {
     expect(captured.updateValues).toHaveLength(0);
   });
 
-  it("create_mapletechie_draft creates a draft with bot authorship", async () => {
+  it("create_mapletechie_draft creates and audits a draft without emailing editors", async () => {
     selectQueue = [[BOT_USER], [CATEGORY], []]; // bot, category, slug-clash
     insertReturn = [{ id: 42, title: "Test story", slug: "test-story", status: "draft" }];
     const res = await authed(callTool("create_mapletechie_draft", draftArgs()));
@@ -907,6 +908,7 @@ describe("POST /mcp — tools", () => {
     expect(values.status).toBe("draft");
     expect(values.authorId).toBe(77);
     expect(auditCalls.some((c) => c.input.action === "automation.draft.create")).toBe(true);
+    expect(notifyDraftEmail).not.toHaveBeenCalled();
   });
 
   it("accepts a Reddit comment as controlled context and reports removed duplicate embeds for review", async () => {
