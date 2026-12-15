@@ -27,7 +27,6 @@ import {
 } from "../lib/postCategoryHelpers";
 import { hashPassword } from "../lib/auth";
 import { logger } from "../lib/logger";
-import { notifyEditorsOfAutomationDraft } from "../lib/automationDraftNotification";
 import { getSiteUrl } from "../lib/siteUrl";
 import { canonicalPostAuthor } from "../lib/postAuthor";
 import { canonicalizeTagsForWrite } from "../lib/tagNormalization";
@@ -875,14 +874,6 @@ export async function createAutomationDraft(
     entityId: inserted.id,
     summary: `Automation created draft "${inserted.title}"`,
     details: { idempotencyKey, snapshot: inserted },
-  });
-
-  // Best-effort editor notification — never blocks or fails the response.
-  void notifyEditorsOfAutomationDraft({
-    postId: inserted.id,
-    title: inserted.title,
-    excerpt: inserted.excerpt,
-    editUrl: editUrl(inserted.id),
   });
 
   return {
